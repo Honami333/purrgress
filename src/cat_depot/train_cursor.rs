@@ -9,7 +9,9 @@ use super::train_track::PurrTrack;
 use super::train_core::PurrStep;
 use super::train_rule::PurrRule;
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, MakeFull)]
+#[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, MakeFull, Default)]
 #[Fn(with_container)]
 pub struct PurrCursor<V> {
     pub vector: Vec<V>,

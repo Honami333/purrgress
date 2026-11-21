@@ -16,7 +16,7 @@ use crate::cat_telegraph::dispatcher_core::*;
 
 use super::back_and_forth::*;
 
-pub type PurrTelegraphistPhantom<'a, T, U, Command: PurrCommand, Reply: PurrReply> = PurrTelegraphist<'a, PhantomRoute<T, U>, Command, Reply>;
+pub type PurrTelegraphistPhantom<'a, 'b, T, U, Command, Reply> = PurrTelegraphist<'a, 'b, PhantomRoute<T, U>, Command, Reply>;
 
 pub trait CallAnswerLine<Key, T, U>: PurrHotLine<PurrAnswer<PurrCall<Key, T>, Key, T, U>, Key = Key>
 where
@@ -33,8 +33,6 @@ where
     U: PurrRule
 {}
 
-
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, New)]
 pub struct PurrTelegram<Key: PurrKey, Reply: PurrReply> {
     pub key: Key,
@@ -43,15 +41,14 @@ pub struct PurrTelegram<Key: PurrKey, Reply: PurrReply> {
 
 impl<Key: PurrKey, Reply: PurrReply> PurrOperatorOutput for PurrTelegram<Key, Reply> { type Key = Key; }
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[derive(Debug, Clone, Make)]
-pub struct PurrTelegraphist<'a, Route: RouteScheduler, Command: PurrCommand, Reply: PurrReply> {
+pub struct PurrTelegraphist<'a, 'b, Route: RouteScheduler, Command: PurrCommand, Reply: PurrReply> {
     #[Some(PurrCallMask::new())] pub blocked_calls: PurrCallMask,
     pub link: &'a PurrLink<Command, Reply>,
-    pub purr_route: Option<&'a Route>
+    pub purr_route: Option<&'b Route>
 }
 
-impl<'a, T, U, Command, Reply> PurrTelegraphistPhantom<'a, T, U, Command, Reply>
+impl<'a, 'b, T, U, Command, Reply> PurrTelegraphistPhantom<'a, 'b, T, U, Command, Reply>
 where
     Command: PurrCommand,
     Reply: PurrReply,
@@ -61,7 +58,7 @@ where
     #[inline] pub fn with_phantom(link: &'a PurrLink<Command, Reply>) -> Self { Self::new(link, None) }
 }
 
-impl<'a, Cargo, Route, Key, T, U> PurrOperator<Cargo> for PurrTelegraphist<'a, Route, CallCommand<Key, T>, AnswerReply<Key, T, U>>
+impl<'a, 'b, Cargo, Route, Key, T, U> PurrOperator<Cargo> for PurrTelegraphist<'a, 'b, Route, CallCommand<Key, T>, AnswerReply<Key, T, U>>
 where
     Cargo: PurrCargo + UnpackCargo<Route>,
     Route: RouteScheduler<Step = T, Rule = U>,
@@ -85,18 +82,17 @@ where
     }
 
     #[inline]
-    fn reply<Line>(&mut self, hotline: &Line, input: Self::Output) -> DispatcherResult<()> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key> {
-        hotline.get_route(input.key)?.try_send(input.reply)?;
-        Ok(())
+    fn reply<Line>(&mut self, hotline: &Line, input: Self::Output) -> DispatcherResult<bool> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key> {
+        hotline.get_route(input.key)?.as_async().try_send(input.reply).map_err(DispatcherError::send_map_line)
     }
 
     #[inline(never)]
     async fn reply_async<Line>(&mut self, hotline: &Line, input: Self::Output) -> DispatcherResult<()> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key> {
-        hotline.get_route(input.key)?.send(input.reply).await.map_err(|_| DispatcherError::LineChannelClosed)
+        hotline.get_route(input.key)?.as_async().send(input.reply).await.map_err(DispatcherError::send_map_line)
     }
 }
 
-impl<'a, Route, Key, T, U> PurrTelegraphist<'a, Route, CallCommand<Key, T>, AnswerReply<Key, T, U>>
+impl<'a, 'b, Route, Key, T, U> PurrTelegraphist<'a, 'b, Route, CallCommand<Key, T>, AnswerReply<Key, T, U>>
 where
     Route: RouteScheduler<Step = T, Rule = U>,
     Key: PurrKey,

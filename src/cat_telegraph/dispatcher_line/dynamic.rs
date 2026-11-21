@@ -2,7 +2,8 @@ use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::fmt::Debug;
 
-use tokio::sync::mpsc::{self, Receiver, Sender};
+use kanal::Sender;
+use kanal::Receiver;
 
 use wibr::Make;
 
@@ -20,7 +21,7 @@ impl<Reply: PurrReply, K: PurrKey> PurrHotLine<Reply> for DynamicHotLine<Reply, 
     #[inline(never)]
     fn add_route(&mut self, key: Self::Key, channel_cap: usize) -> DispatcherResult<Receiver<Reply>> {
         let Entry::Vacant(entry) = self.routes.entry(key) else { return Err(DispatcherError::DuplicateRoute); };
-        let (tx, rx) = mpsc::channel(channel_cap);
+        let (tx, rx) = kanal::bounded(channel_cap);
         entry.insert(tx);
         Ok(rx)
     }
@@ -28,7 +29,7 @@ impl<Reply: PurrReply, K: PurrKey> PurrHotLine<Reply> for DynamicHotLine<Reply, 
     #[inline(never)]
     fn replace_route(&mut self, key: Self::Key, channel_cap: usize) -> DispatcherResult<Receiver<Reply>> {
         let sender = self.routes.get_mut(&key).ok_or(DispatcherError::RouteNotFound)?;
-        let (tx, rx) = mpsc::channel(channel_cap);
+        let (tx, rx) = kanal::bounded(channel_cap);
         *sender = tx;
         Ok(rx)
     }

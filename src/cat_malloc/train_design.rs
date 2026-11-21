@@ -10,7 +10,6 @@ use crate::cat_depot::train_error::*;
 /// 
 /// It is intended for convenient (human-friendly) addition of stages and nested chains.
 /// Each stage is bound to its corresponding condition and an optional chain
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq, Make, Default)]
@@ -86,7 +85,6 @@ where
 }
 
 /// **DesignBox** - this is a container designed for a specific carriage inside PurrDesign that stores its rule and coupling
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Make)]

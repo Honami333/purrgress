@@ -12,6 +12,11 @@ pub use purrgress_macros::{PurrStep, PurrRule};
 #[cfg(feature = "dispatcher")]
 pub use purrgress_macros::{PurrCommand, PurrReply, PurrKey};
 
+#[cfg(feature = "dispatcher")]
+pub use kanal;
+
+#[cfg(feature = "train")]
+pub mod prelude;
 
 #[cfg(feature = "dispatcher")]
 pub mod cat_telegraph {
@@ -59,3 +64,4 @@ pub mod cat_malloc {
     pub mod train_route;
     pub mod train_siding;
 }
+

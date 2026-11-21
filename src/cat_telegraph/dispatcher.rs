@@ -7,12 +7,11 @@ use super::dispatcher_link::PurrDispatcherLink;
 use super::dispatcher_error::*;
 use super::dispatcher_core::*;
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[derive(Debug, MakeFull)]
 #[Extern(channel_cap: usize)]
 #[Code({
-    let (link_tx, line_rx) = tokio::sync::mpsc::channel(channel_cap);
-    let (main_tx, main_rx) = tokio::sync::mpsc::channel(channel_cap);
+    let (link_tx, line_rx) = kanal::bounded(channel_cap);
+    let (main_tx, main_rx) = kanal::bounded(channel_cap);
 })]
 #[Ret((Self, PurrLink<Command, Reply>))]
 #[RetWith((Self, PurrLink::new(main_tx, line_rx)))]
@@ -32,19 +31,19 @@ where
 {
     #[inline]
     pub fn dispatch<O: PurrOperator<Cargo, Output: PurrOperatorOutput<Key = Key>, Command = Command, Reply = Reply>>(&mut self, operator: &mut O) -> DispatcherResult<Option<O::Output>> where Cargo: PurrCargo<Track: PurrTrack<Step = O::Step, Rule = O::Rule>> {
-        let Some(command) = map_try_recv(self.link.main_channel.try_recv(), DispatcherError::CommandChannelClosed) else { return Ok(None); };
-        operator.command(self, command?).map(Some)
+        let Some(command) = self.link.main_channel.try_recv().map_err(DispatcherError::recv_from_link)? else { return Ok(None); };
+        operator.command(self, command).map(Some)
     }
 
     #[inline]
-    pub fn send_reply<O: PurrOperator<Cargo, Output: PurrOperatorOutput<Key = Key>, Command = Command, Reply = Reply>>(&self, operator: &mut O, input: O::Output) -> DispatcherResult<()> {
+    pub fn send_reply<O: PurrOperator<Cargo, Output: PurrOperatorOutput<Key = Key>, Command = Command, Reply = Reply>>(&self, operator: &mut O, input: O::Output) -> DispatcherResult<bool> {
         operator.reply(&self.hotline, input)
     }
 
      #[inline(never)]
     pub async fn dispatch_async<O: PurrOperator<Cargo, Output: PurrOperatorOutput<Key = Key>, Command = Command, Reply = Reply>>(&mut self, operator: &mut O) -> DispatcherResult<Option<O::Output>> where Cargo: PurrCargo<Track: PurrTrack<Step = O::Step, Rule = O::Rule>> {
-        let command = self.link.main_channel.recv().await.ok_or(DispatcherError::CommandChannelClosed);
-        operator.command(self, command?).map(Some)
+        let command = self.link.main_channel.as_async().recv().await.map_err(DispatcherError::recv_from_link)?;
+        operator.command(self, command).map(Some)
     }
 
      #[inline(never)]

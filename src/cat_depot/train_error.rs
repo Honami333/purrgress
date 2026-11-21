@@ -8,7 +8,6 @@ use super::train_core::PurrStep;
 
 pub type TrainResult<V, T> = Result<V, TrainError<T>>;
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TrainError<T: PurrStep> {
@@ -42,7 +41,6 @@ impl<T: PurrStep> Display for TrainError<T> {
 
 impl<T: PurrStep> Error for TrainError<T> {}
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TrainErrorKind {

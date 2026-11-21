@@ -21,36 +21,32 @@ exclude = [
 ]
 
 [dependencies]
-bevy_ecs  = { version = "0.18", optional = true, default-features = false }
 purrgress-macros = { version = "1.0.0", path = "./purrgress-macros", optional = true  }
-tokio = { version = "1.53.1", features = ["rt-multi-thread", "macros", "sync", "time"], optional = true }
-rkyv = { version = "0.8.18", optional = true }
+rkyv = { version = "0.8.18", optional = true, default-features = false }
 serde = { version = "1.0.229", features = ["derive"], optional = true }
+kanal = { version = "0.1.1", optional = true }
 wibr = { version = "0.2.16", features = ["make_full"] }
 
 [features]
-default = ["train", "std"]
+default = ["train", "cursor", "std"]
 
 train = ["macros", "purrgress-macros/train"]
 single = []
 spatial = []
 cursor = []
 
-dispatcher = ["train", "macros", "purrgress-macros/dispatcher", "dep:tokio"]
+dispatcher = ["train", "macros", "purrgress-macros/dispatcher", "dep:kanal"]
 bundled_line = []
 bundled_mail = []
 
-bevy_ecs = ["dep:bevy_ecs"]
 rkyv = ["dep:rkyv"]
-serde = ["dep:serde"]
+serde = ["dep:serde", "std"]
 
 macros = ["dep:purrgress-macros"]
 
 core = []
 alloc = ["core"]
 std = ['alloc']
-
-
 
 [[example]]
 name = "purr_train"
@@ -60,7 +56,7 @@ required-features = ["train"]
 [[example]]
 name = "purr_dispatcher"
 path = "examples/purr_dispatcher.rs"
-required-features = ["dispatcher"]
+required-features = ["dispatcher", "bundled_line", "bundled_mail", "cursor"]
 
 [package.metadata.docs.rs]
 all-features = true

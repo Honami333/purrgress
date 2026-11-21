@@ -14,7 +14,6 @@ use super::train_siding::PurrSiding;
 #[cfg(feature = "cursor")]
 pub type CursorTrain<T, U> = PurrTrain<PurrCursor<RouteBox<T, U>>>;
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, New)]

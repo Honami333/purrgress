@@ -1,12 +1,11 @@
-use tokio::sync::mpsc::Sender;
-use tokio::sync::mpsc::Receiver;
+use kanal::Sender;
+use kanal::Receiver;
 
 use wibr::New;
 
 use super::dispatcher_error::*;
 use super::dispatcher_core::*;
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[derive(Debug, New)]
 pub struct PurrStation<Command: PurrCommand, Reply: PurrReply, K: PurrKey> {
     pub main_channel: Sender<Command>,
@@ -21,27 +20,26 @@ where
     K: PurrKey
 {
     #[inline]
-    pub fn send_command(&self, command: Command) -> DispatcherResult<()> {
-        self.main_channel.try_send(command).map_err(|e| e.into())
+    pub fn send_command(&self, command: Command) -> DispatcherResult<bool> {
+        self.main_channel.try_send(command).map_err(DispatcherError::send_map_command)
     }
 
     #[inline]
-    pub fn read_reply(&mut self) -> Option<DispatcherResult<Reply>> {
-        map_try_recv(self.line_channel.try_recv(), DispatcherError::LineChannelClosed)
+    pub fn read_reply(&mut self) -> DispatcherResult<Option<Reply>> {
+        self.line_channel.try_recv().map_err(DispatcherError::recv_from_line)
     }
 
      #[inline(never)]
     pub async  fn send_command_async(&self, command: Command) -> DispatcherResult<()> {
-        self.main_channel.send(command).await.map_err(|_| DispatcherError::LineChannelClosed)
+        self.main_channel.as_async().send(command).await.map_err(DispatcherError::send_map_command)
     }
 
      #[inline(never)]
     pub async fn read_reply_async(&mut self) -> DispatcherResult<Reply> {
-        self.line_channel.recv().await.ok_or(DispatcherError::LineChannelClosed)
+        self.line_channel.as_async().recv().await.map_err(DispatcherError::recv_from_line)
     }
 }
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[derive(Debug, New)]
 pub struct PurrLink<Command: PurrCommand, Reply: PurrReply> {
     pub main_channel: Sender<Command>,
@@ -54,23 +52,23 @@ where
     Reply: PurrReply
 {
     #[inline]
-    pub fn send_command(&self, command: Command) -> DispatcherResult<()> {
-        self.main_channel.try_send(command).map_err(|e| e.into())
+    pub fn send_command(&self, command: Command) -> DispatcherResult<bool> {
+        self.main_channel.try_send(command).map_err(DispatcherError::send_map_command)
     }
 
     #[inline]
-    pub fn read_reply(&mut self) -> Option<DispatcherResult<Reply>> {
-        map_try_recv(self.link_channel.try_recv(), DispatcherError::LinkChannelClosed)
+    pub fn read_reply(&mut self) -> DispatcherResult<Option<Reply>> {
+        self.link_channel.try_recv().map_err(DispatcherError::recv_from_link)
     }
 
     #[inline(never)]
     pub async  fn send_command_async(&self, command: Command) -> DispatcherResult<()> {
-        self.main_channel.send(command).await.map_err(|_| DispatcherError::LinkChannelClosed)
+        self.main_channel.as_async().send(command).await.map_err(DispatcherError::send_map_command)
     }
 
      #[inline(never)]
     pub async fn read_reply_async(&mut self) -> DispatcherResult<Reply> {
-        self.link_channel.recv().await.ok_or(DispatcherError::LinkChannelClosed)
+        self.link_channel.as_async().recv().await.map_err(DispatcherError::recv_from_link)
     }
 }
 

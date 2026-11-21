@@ -1,7 +1,8 @@
 use std::fmt::Debug;
 use std::hash::Hash;
 
-use tokio::sync::mpsc::{Receiver, Sender};
+use kanal::Sender;
+use kanal::Receiver;
 
 use wibr::Make;
 
@@ -13,8 +14,8 @@ use super::fast::*;
 
 pub type DoubleHotLineDef <Reply, K> = DoubleHotLine<Reply, K, FAST_ROUTES_CAPACITY>;
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum DoubleLineMode {
     #[default] Dynamic,
@@ -23,15 +24,15 @@ pub enum DoubleLineMode {
 
 #[macro_export]
 macro_rules! double_line {
-    ($len:expr) => { purrgress::cat_telegraph::dispatcher_types::DoubleHotLine::<_, _, $len>::new() };
+    ($len:expr) => { purrgress::cat_telegraph::dispatcher_line::double::DoubleHotLine::<_, _, $len>::new() };
 }
+
 
 #[derive(Debug, Make)]
 pub struct DoubleHotLine<Reply: PurrReply, K: PurrKey, const N: usize = FAST_ROUTES_CAPACITY> {
     #[Some(DynamicHotLine::new())] pub dynamic: DynamicHotLine<Reply, K>,
     #[Some(FastHotLine::new())] pub fast: FastHotLine<Reply, K, N>,
-    #[Some(DoubleLineMode ::default())] pub line_mode: DoubleLineMode,
-    #[Some(0)] pub line_count: usize,
+    #[Some(DoubleLineMode ::default())] pub line_mode: DoubleLineMode
 }
 
 impl<Reply: PurrReply, K: PurrKey> Default for DoubleHotLineDef<Reply, K> {
@@ -43,12 +44,10 @@ impl<Reply: PurrReply, K: PurrKey, const N: usize> PurrHotLine<Reply> for Double
     
     #[inline]
     fn add_route(&mut self, key: Self::Key, channel_cap: usize) -> DispatcherResult<Receiver<Reply>> {
-        let result = match self.line_mode {
+        match self.line_mode {
             DoubleLineMode::Dynamic => self.dynamic.add_route(key, channel_cap),
             DoubleLineMode::Fast => self.fast.add_route(key, channel_cap)
-        };
-        self.line_count += 1;
-        result
+        }
     }
 
     #[inline]
@@ -61,12 +60,10 @@ impl<Reply: PurrReply, K: PurrKey, const N: usize> PurrHotLine<Reply> for Double
 
     #[inline]
     fn delete_route(&mut self, key: Self::Key) -> DispatcherResult<Sender<Reply>> {
-        let result = match self.line_mode {
+        match self.line_mode {
             DoubleLineMode::Dynamic => self.dynamic.delete_route(key),
             DoubleLineMode::Fast => self.fast.delete_route(key)
-        };
-        self.line_count -= 1;
-        result
+        }
     }
 
     #[inline]

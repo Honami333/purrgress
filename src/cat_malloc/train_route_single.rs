@@ -35,6 +35,8 @@ pub trait SingleSchedule {
     fn clear(&mut self);
 }
 
+#[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, New)]
 pub struct PurrRouteSingle<Single: SingleSchedule> {
     pub schedule: Single
@@ -84,7 +86,7 @@ impl<Single> RouteScheduler for PurrRouteSingle<Single> where Single: SingleSche
 
     #[inline]
     fn route_as_slice(&self, carriage: Self::Step) -> TrainResult<&[RouteBox<Self::Step, Self::Rule>], Self::Step> {
-        self.schedule.get_ref(carriage).ok_or(TrainError::UnscheduledParam { carriage }).map(|c| std::slice::from_ref(c))
+        self.schedule.get_ref(carriage).ok_or(TrainError::UnscheduledParam { carriage }).map(std::slice::from_ref)
     }
 
     #[inline]
@@ -97,6 +99,8 @@ impl<Single> RouteScheduler for PurrRouteSingle<Single> where Single: SingleSche
     }
 }
 
+#[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq, Make)]
 pub struct SingleMap<T: PurrStep, U: PurrRule> {
     #[Some(HashMap::with_capacity(DEFAULT_CAPACITY))] pub storage: HashMap<T, RouteBox<T, U>>
@@ -136,6 +140,8 @@ where
     #[inline] fn clear(&mut self) { self.storage.clear(); }
 }
 
+#[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Make)]
 pub struct SingleVec<T: PurrStep, U: PurrRule> {
     #[Some(Vec::with_capacity(DEFAULT_CAPACITY))] pub storage: Vec<RouteBox<T, U>>
@@ -175,6 +181,7 @@ where
     #[inline] fn clear(&mut self) { self.storage.clear(); }
 }
 
+#[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, New)]
 pub struct SingleArray<T: PurrStep, U: PurrRule, const N: usize> {
     pub storage: [Option<RouteBox<T, U>>; N]

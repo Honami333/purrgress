@@ -1,4 +1,4 @@
-use tokio::sync::mpsc::Sender;
+use kanal::Sender;
 
 use wibr::New;
 
@@ -13,32 +13,29 @@ use crate::cat_telegraph::dispatcher_link::PurrStation;
 use crate::cat_telegraph::dispatcher_error::*;
 use crate::cat_telegraph::dispatcher_core::*;
 
-pub type CallCommand<Key: PurrKey, T: PurrStep> = PurrCall<Key, T>;
-pub type AnswerReply<Key: PurrKey, T: PurrStep, U: PurrRule> = PurrAnswer<CallCommand<Key, T>, Key, T, U>;
-pub type AnswerReplyKind<Key: PurrKey, T: PurrStep, U: PurrRule> = PurrAnswerKind<CallCommand<Key, T>, Key, T, U>;
+pub type CallCommand<Key, T> = PurrCall<Key, T>;
+pub type AnswerReply<Key, T, U> = PurrAnswer<CallCommand<Key, T>, Key, T, U>;
+pub type AnswerReplyKind<Key, T, U> = PurrAnswerKind<CallCommand<Key, T>, Key, T, U>;
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct PurrCallMask(pub u16);
 
 impl PurrCallMask {
-    #[inline(always)] pub fn new() -> Self { Self(0) }
-    #[inline(always)] pub fn block<T: PurrStep>(&mut self, call: PurrCallKind<T>) { self.0 |= 1 << call.as_u16(); }
-    #[inline(always)] pub fn unblock<T: PurrStep>(&mut self, call: PurrCallKind<T>) { self.0 &= !(1 << call.as_u16()); }
-    #[inline(always)] pub fn is_blocked<T: PurrStep>(&self, call: PurrCallKind<T>) -> bool { self.0 & (1 << call.as_u16()) != 0 }
+    #[inline(always)] pub const fn new() -> Self { Self(0) }
+    #[inline(always)] pub const fn block<T: PurrStep>(&mut self, call: PurrCallKind<T>) { self.0 |= 1 << call.as_u16(); }
+    #[inline(always)] pub const fn unblock<T: PurrStep>(&mut self, call: PurrCallKind<T>) { self.0 &= !(1 << call.as_u16()); }
+    #[inline(always)] pub const fn is_blocked<T: PurrStep>(&self, call: PurrCallKind<T>) -> bool { self.0 & (1 << call.as_u16()) != 0 }
 }
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PurrCommand, New)]
 pub struct PurrCall<Key: PurrKey, T: PurrStep> {
     pub key: Key,
     pub kind: PurrCallKind<T>
 }
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
-#[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(u16)]
@@ -59,10 +56,9 @@ pub enum PurrCallKind<T: PurrStep> {
 }
 
 impl<T: PurrStep> PurrCallKind<T> {
-    #[inline(always)] pub fn as_u16(&self) -> u16 { unsafe { *(self as *const Self as *const u16) } }
+    #[inline(always)] pub const fn as_u16(&self) -> u16 { unsafe { *(self as *const Self as *const u16) } }
 }
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[derive(Debug, PurrReply, New)]
 pub struct PurrAnswer<Command: PurrCommand, Key: PurrKey, T: PurrStep, U: PurrRule> {
     pub result: DispatcherResult<PurrAnswerKind<Command, Key, T, U>>
@@ -79,7 +75,6 @@ where
     #[inline] pub fn from_error(error: DispatcherError) -> Self { Self::new(Err(error)) }
 }
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[derive(Debug)]
 pub enum PurrAnswerKind<Command: PurrCommand, Key: PurrKey, T: PurrStep, U: PurrRule> {
     CreatePurrStation { station: PurrStation<Command, PurrAnswer<Command, Key, T, U>, Key> },

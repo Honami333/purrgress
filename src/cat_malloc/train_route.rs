@@ -14,7 +14,6 @@ use super::train_design::PurrDesign;
 /// 
 /// It is intended for efficient work with routes (More details in PurrSiding methods)
 /// Each stage from PurrDesign is bound to its corresponding Vec at the end of which there is always RouteBox - of the current carriage + rule from DesignBox
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq, Make)]
@@ -131,7 +130,6 @@ where
 /// 
 /// This structure is used throughout the entire Route - Siding - Train cycle
 /// It runs inside Train and all interaction happens with it during and after execution
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, New)]

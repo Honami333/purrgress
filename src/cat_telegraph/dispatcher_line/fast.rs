@@ -1,6 +1,7 @@
 use std::fmt::Debug;
 
-use tokio::sync::mpsc::{self, Receiver, Sender};
+use kanal::Sender;
+use kanal::Receiver;
 
 use wibr::{Make, New};
 
@@ -13,10 +14,9 @@ pub type FastHotLineDef <Reply, K> = FastHotLine<Reply, K, FAST_ROUTES_CAPACITY>
 
 #[macro_export]
 macro_rules! fast_line {
-    ($len:expr) => { purrgress::cat_telegraph::dispatcher_types::FastHotLine::<_, _, $len>::new() };
+    ($len:expr) => { purrgress::cat_telegraph::dispatcher_line::fast::FastHotLine::<_, _, $len>::new() };
 }
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[derive(Debug, New)]
 pub struct KeySenderReply<Reply: PurrReply, K: PurrKey> {
     pub sender: Sender<Reply>,
@@ -39,7 +39,7 @@ impl<Reply: PurrReply, K: PurrKey, const N: usize> PurrHotLine<Reply> for FastHo
     fn add_route(&mut self, key: Self::Key, channel_cap: usize) -> DispatcherResult<Receiver<Reply>> {
         if self.routes.iter().flatten().any(|s| s.key == key) { return Err(DispatcherError::DuplicateRoute); }
         let sender = self.routes.iter_mut().find(|s| s.is_none()).ok_or(DispatcherError::HotLineOverFlow)?;
-        let (tx, rx) = mpsc::channel(channel_cap);
+        let (tx, rx) = kanal::bounded(channel_cap);
         *sender = Some(KeySenderReply::new(tx, key));
         Ok(rx)
     }
@@ -48,7 +48,7 @@ impl<Reply: PurrReply, K: PurrKey, const N: usize> PurrHotLine<Reply> for FastHo
     fn replace_route(&mut self, key: Self::Key, channel_cap: usize) -> DispatcherResult<Receiver<Reply>> {
         for key_sender in self.routes.iter_mut().flatten() {
             if key_sender.key == key {
-                let (tx, rx) = mpsc::channel(channel_cap);
+                let (tx, rx) = kanal::bounded(channel_cap);
                 *key_sender = KeySenderReply::new(tx, key);
                 return Ok(rx);
             };

@@ -6,7 +6,6 @@ pub trait PurrCondition: Copy {
     fn is_finished(&self) -> bool;
 }
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -16,7 +15,6 @@ impl PurrCondition for PurrInstant {
     #[inline] fn is_finished(&self) -> bool { true }
 }
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Make)]
@@ -26,14 +24,13 @@ pub struct PurrTimer {
 }
 
 impl PurrTimer {
-    #[inline] pub fn tick(&mut self, delta: f32) { self.time_elapsed += delta; }
+    #[inline] pub const fn tick(&mut self, delta: f32) { self.time_elapsed += delta; }
 }
 
 impl PurrCondition for PurrTimer {
     #[inline] fn is_finished(&self) -> bool { self.time_elapsed >= self.duration }
 }
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Make, Default)]
@@ -42,11 +39,11 @@ pub struct PurrFlag {
 }
 
 impl PurrFlag {
-    #[inline] pub fn from_flag(state: bool) -> Self { Self { state } }
+    #[inline] pub const fn from_flag(state: bool) -> Self { Self { state } }
 
-    #[inline] pub fn set(&mut self, new_state: bool) { self.state = new_state; }
+    #[inline] pub const fn set(&mut self, new_state: bool) { self.state = new_state; }
 
-    #[inline] pub fn reverse(&mut self) { self.state = !self.state; }
+    #[inline] pub const fn reverse(&mut self) { self.state = !self.state; }
 }
 
 impl PurrCondition for PurrFlag {

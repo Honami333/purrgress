@@ -6,8 +6,6 @@ use crate::cat_depot::train_conditions::{self, PurrCondition};
 
 use super::dispatcher_core::PurrKey;
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
-#[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, PurrRule)]
 pub enum TrackRule<Y: PurrKey> {
@@ -26,7 +24,6 @@ impl<Y: PurrKey> TrackRule<Y> {
     pub fn wait(main_timer: f32, max_time: f32, key: Y) -> Self { Self::WaitTimer( WaitTimer::new(max_time, key, main_timer)) }
 }
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, MakeFull)]
@@ -57,7 +54,6 @@ impl<Y: PurrKey> PurrCondition for RunTimer<Y> {
     fn is_finished(&self) -> bool { self.waiting_timer.is_finished() || self.fast_flag.is_finished() }
 }
 
-#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::prelude::Component))]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, MakeFull)]

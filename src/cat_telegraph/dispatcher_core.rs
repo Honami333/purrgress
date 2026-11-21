@@ -5,7 +5,8 @@ use std::marker::PhantomData;
 use core::net::{Ipv4Addr, Ipv6Addr, IpAddr};
 use core::net::{SocketAddrV4, SocketAddrV6, SocketAddr};
 
-use tokio::sync::mpsc::{Receiver, Sender};
+use kanal::Sender;
+use kanal::Receiver;
 
 use wibr::Make;
 
@@ -66,9 +67,9 @@ pub trait PurrOperator<Cargo: PurrCargo> {
         &mut self,dispatcher: &mut PurrDispatcher<Self::Command, Self::Reply, Line, Cargo>, command: Self::Command
     ) -> DispatcherResult<Self::Output> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>, Cargo: PurrCargo<Track: PurrTrack<Step = Self::Step, Rule = Self::Rule>>;
 
-    fn reply<Line>(&mut self, hotline: &Line, input: Self::Output) -> DispatcherResult<()> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>;
+    fn reply<Line>(&mut self, hotline: &Line, input: Self::Output) -> DispatcherResult<bool> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>;
 
-    async fn reply_async<Line>(&mut self, hotline: &Line, input: Self::Output) -> DispatcherResult<()> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>;
+    fn reply_async<Line>(&mut self, hotline: &Line, input: Self::Output) -> impl Future<Output = DispatcherResult<()>> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>;
 }
 
 pub trait PurrCargo {
@@ -98,6 +99,8 @@ impl<S: PurrTrack, Route: RouteScheduler> UnpackCargo<Route> for PurrTrain<S> {
     #[inline] fn unpack_mut(&mut self) -> Option<&mut Route> { None }
 }
 
+#[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Make)]
 pub struct PhantomRoute<T, U> {
     #[Some(PhantomData)] _step: PhantomData<T>,
