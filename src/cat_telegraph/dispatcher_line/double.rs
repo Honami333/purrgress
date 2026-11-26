@@ -4,7 +4,7 @@ use std::hash::Hash;
 use kanal::Sender;
 use kanal::Receiver;
 
-use wibr::Make;
+use wibr_forge::Make;
 
 use crate::cat_telegraph::dispatcher_error::*;
 use crate::cat_telegraph::dispatcher_core::*;
@@ -29,13 +29,13 @@ macro_rules! double_line {
 
 
 #[derive(Debug, Make)]
-pub struct DoubleHotLine<Reply: PurrReply, K: PurrKey, const N: usize = FAST_ROUTES_CAPACITY> {
+pub struct DoubleHotLine<Reply, K, const N: usize = FAST_ROUTES_CAPACITY> {
     #[Some(DynamicHotLine::new())] pub dynamic: DynamicHotLine<Reply, K>,
     #[Some(FastHotLine::new())] pub fast: FastHotLine<Reply, K, N>,
     #[Some(DoubleLineMode ::default())] pub line_mode: DoubleLineMode
 }
 
-impl<Reply: PurrReply, K: PurrKey> Default for DoubleHotLineDef<Reply, K> {
+impl<Reply, K> Default for DoubleHotLineDef<Reply, K> {
     #[inline] fn default() -> Self { Self::new() }
 }
 

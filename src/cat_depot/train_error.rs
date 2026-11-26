@@ -1,8 +1,8 @@
-use std::error::Error;
-use std::fmt::Display;
-use std::fmt::Formatter;
-use std::fmt::Result as FmtResult;
-use std::hash::Hash;
+use core::error::Error;
+use core::fmt::Display;
+use core::fmt::Formatter;
+use core::fmt::Result as FmtResult;
+use core::hash::Hash;
 
 use super::train_core::PurrStep;
 
@@ -10,7 +10,7 @@ pub type TrainResult<V, T> = Result<V, TrainError<T>>;
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum TrainError<T: PurrStep> {
+pub enum TrainError<T> {
     PhantomRoute,
     EmptyCoupling,
     StorageOverflow { capacity: usize },
@@ -21,7 +21,7 @@ pub enum TrainError<T: PurrStep> {
     CouplingAlreadyDefined,
     CustomError { message: &'static str }
 }
- 
+
 impl<T: PurrStep> Display for TrainError<T> {
     #[cold]
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {

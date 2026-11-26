@@ -1,8 +1,10 @@
-use std::ops::{Bound, RangeBounds};
+use core::ops::{Bound, RangeBounds};
 
-use wibr::MakeFull;
+use alloc::vec::Vec;
 
-use crate::cat_malloc::train_route::RouteBox;
+use wibr_forge::MakeFull;
+
+use crate::cat_depot::train_route::RouteBox;
 
 use super::train_error::TrainResult;
 use super::train_track::PurrTrack;
@@ -69,13 +71,13 @@ where
 
     #[inline(never)]
     fn tr_splice<'a, I: IntoIterator<Item = RouteBox<Self::Step, Self::Rule>> + 'a>(
-        &'a mut self, range: impl std::ops::RangeBounds<usize>, replace_with: I
+        &'a mut self, range: impl RangeBounds<usize>, replace_with: I
     ) -> TrainResult<impl Iterator<Item = RouteBox<Self::Step, Self::Rule>>, Self::Step> {
         Ok(self.vector.splice(range, replace_with))
     }
 
     #[inline(never)]
-    fn tr_drain(&mut self, range: impl std::ops::RangeBounds<usize>) -> TrainResult<impl Iterator<Item = RouteBox<Self::Step, Self::Rule>>, Self::Step> {
+    fn tr_drain(&mut self, range: impl RangeBounds<usize>) -> TrainResult<impl Iterator<Item = RouteBox<Self::Step, Self::Rule>>, Self::Step> {
         let start = start_bound(&range);
         let end = end_bound(&range, self.tr_len());
         let k = end.saturating_sub(start);

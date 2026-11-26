@@ -1,16 +1,17 @@
-use wibr::Make;
+use wibr_forge::Make;
+
+#[cfg(feature = "alloc")]
+use alloc::vec::Vec;
 
 use crate::cat_depot::train_core::*;
-use crate::cat_depot::train_route::RouteScheduler;
+use crate::cat_depot::train_route::*;
 use crate::cat_depot::train_rule::PurrRule;
 use crate::cat_depot::train_error::*;
-
-use super::train_route::RouteBox;
 
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Make)]
-pub struct PurrSiding<T: PurrStep, U: PurrRule> {
+pub struct PurrSiding<T, U> {
     #[Some(Vec::with_capacity(DEFAULT_CAPACITY))] pub line: Vec<RouteBox<T, U>>,
 }
 
@@ -57,7 +58,7 @@ where
     #[inline] pub fn clear_line(&mut self) { self.line.clear(); }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod purr_siding_test {
     use crate::cat_malloc::train_design::PurrDesign;
     use crate::cat_malloc::train_route::PurrRoute;

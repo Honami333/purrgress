@@ -1,5 +1,5 @@
-use wibr::Make;
-use wibr::New;
+use wibr_forge::Make;
+use wibr_forge::New;
 
 use crate::cat_depot::train_core::PurrStep;
 use crate::cat_depot::train_error::TrainResult;
@@ -7,7 +7,7 @@ use crate::cat_depot::train_route::RouteScheduler;
 use crate::cat_depot::train_rule::PurrRule;
 use crate::cat_depot::train_track::PurrTrack;
 use crate::cat_malloc::train::PurrTrain;
-use crate::cat_malloc::train_route::RouteBox;
+use crate::cat_depot::train_route::RouteBox;
 use crate::cat_telegraph::dispatcher::PurrDispatcher;
 use crate::cat_telegraph::dispatcher_link::PurrLink;
 use crate::cat_telegraph::dispatcher_link::PurrStation;
@@ -34,7 +34,7 @@ where
 {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, New)]
-pub struct PurrTelegram<Key: PurrKey, Reply: PurrReply> {
+pub struct PurrTelegram<Key, Reply> {
     pub key: Key,
     pub reply: Reply
 }
@@ -42,7 +42,7 @@ pub struct PurrTelegram<Key: PurrKey, Reply: PurrReply> {
 impl<Key: PurrKey, Reply: PurrReply> PurrOperatorOutput for PurrTelegram<Key, Reply> { type Key = Key; }
 
 #[derive(Debug, Clone, Make)]
-pub struct PurrTelegraphist<'a, 'b, Route: RouteScheduler, Command: PurrCommand, Reply: PurrReply> {
+pub struct PurrTelegraphist<'a, 'b, Route, Command, Reply> {
     #[Some(PurrCallMask::new())] pub blocked_calls: PurrCallMask,
     pub link: &'a PurrLink<Command, Reply>,
     pub purr_route: Option<&'b Route>
@@ -75,19 +75,25 @@ where
     type Reply = AnswerReply<Key, T, U>;
 
     #[inline]
-    fn command<Line>(
-        &mut self, dispatcher: &mut PurrDispatcher<Self::Command, Self::Reply, Line, Cargo>, command: Self::Command
-    ) -> DispatcherResult<Self::Output> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>, Cargo: PurrCargo<Track: PurrTrack<Step = Self::Step, Rule = Self::Rule>> {
+    fn command<Line>(&mut self, dispatcher: &mut PurrDispatcher<Self::Command, Self::Reply, Line, Cargo>, command: Self::Command) -> DispatcherResult<Self::Output>
+        where
+            Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>,
+            Cargo: PurrCargo<Track: PurrTrack<Step = Self::Step, Rule = Self::Rule>>
+    {
         self.create_output(dispatcher, command)
     }
 
     #[inline]
-    fn reply<Line>(&mut self, hotline: &Line, input: Self::Output) -> DispatcherResult<bool> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key> {
+    fn reply<Line>(&mut self, hotline: &Line, input: Self::Output) -> DispatcherResult<bool>
+        where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>
+    {
         hotline.get_route(input.key)?.as_async().try_send(input.reply).map_err(DispatcherError::send_map_line)
     }
 
     #[inline(never)]
-    async fn reply_async<Line>(&mut self, hotline: &Line, input: Self::Output) -> DispatcherResult<()> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key> {
+    async fn reply_async<Line>(&mut self, hotline: &Line, input: Self::Output) -> DispatcherResult<()>
+        where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>
+    {
         hotline.get_route(input.key)?.as_async().send(input.reply).await.map_err(DispatcherError::send_map_line)
     }
 }

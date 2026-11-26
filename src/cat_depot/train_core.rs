@@ -1,10 +1,9 @@
-use std::fmt::Debug;
-use std::hash::Hash;
+use core::fmt::Debug;
+use core::hash::Hash;
 
-use crate::cat_malloc::train_route::RouteBox;
+use crate::cat_depot::train_route::RouteBox;
 
 use super::train_error::{TrainError, TrainResult};
-use super::train_rule::PurrRule;
 
 pub const DEFAULT_CAPACITY: usize = 16;
 
@@ -80,7 +79,7 @@ impl ChangeRuleCount {
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum PurrTrainEvent<T: PurrStep, U: PurrRule> {
+pub enum PurrTrainEvent<T, U> {
     Idle,
     Running( RouteBox<T, U> ),
     Transition { from: RouteBox<T, U>, to: Option<RouteBox<T, U>> }

@@ -1,6 +1,12 @@
+//! 
+
+#![cfg_attr(not(feature = "std"), no_std)]
 #![warn(missing_docs)]
 
 extern crate self as purrgress;
+
+#[cfg(feature = "alloc")]
+extern crate alloc;
 
 #[cfg(feature = "rkyv")]
 pub use rkyv;
@@ -12,13 +18,13 @@ pub use purrgress_macros::{PurrStep, PurrRule};
 #[cfg(feature = "dispatcher")]
 pub use purrgress_macros::{PurrCommand, PurrReply, PurrKey};
 
-#[cfg(feature = "dispatcher")]
+#[cfg(all(feature = "dispatcher", feature = "std"))]
 pub use kanal;
 
 #[cfg(feature = "train")]
 pub mod prelude;
 
-#[cfg(feature = "dispatcher")]
+#[cfg(all(feature = "dispatcher", feature = "std"))]
 pub mod cat_telegraph {
     #[cfg(feature = "bundled_line")]
     pub mod dispatcher_line {
@@ -39,6 +45,7 @@ pub mod cat_telegraph {
     pub mod dispatcher;
 }
 
+
 #[cfg(feature = "train")]
 pub mod cat_depot {
     #[cfg(feature = "spatial")]
@@ -57,11 +64,13 @@ pub mod cat_depot {
 
 #[cfg(feature = "train")]
 pub mod cat_malloc {
-    pub mod train;
+    #[cfg(feature = "std")]
     pub mod train_design;
     #[cfg(feature = "single")]
     pub mod train_route_single;
+    #[cfg(feature = "std")]
     pub mod train_route;
+    #[cfg(feature = "alloc")]
     pub mod train_siding;
+    pub mod train;
 }
-

@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 
-use wibr::{New, Make};
+use wibr_forge::Make;
 
 use crate::cat_depot::train_core::*;
-use crate::cat_depot::train_route::RouteScheduler;
+use crate::cat_depot::train_route::*;
 use crate::cat_depot::train_rule::PurrRule;
 use crate::cat_depot::train_error::*;
 
@@ -17,7 +17,7 @@ use super::train_design::PurrDesign;
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq, Make)]
-pub struct PurrRoute<T: PurrStep, U: PurrRule> {
+pub struct PurrRoute<T: PurrStep, U> {
     /// schedule is a storage for all baked routes in the form of Vec
     /// 
     /// Direct interaction with the field for writing to it is not recommended as:
@@ -124,22 +124,6 @@ where
         };
         Err( TrainError::UnscheduledParam { carriage } )
     }
-}
-
-/// **RouteBox** is a convenient container for a carriage and its rule
-/// 
-/// This structure is used throughout the entire Route - Siding - Train cycle
-/// It runs inside Train and all interaction happens with it during and after execution
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, New)]
-pub struct RouteBox<T: PurrStep, U: PurrRule> {
-    /// carriage is a specific stage connected to a concrete rule via the rule field
-    /// Pub field for direct interaction with the carriage and writing custom logic for RouteBox
-    pub carriage: T,
-    /// rule is a specific execution rule for a carriage within the line structure of PurrTrain
-    /// Pub field for direct interaction with the rule and writing custom logic for RouteBox
-    pub rule: U,
 }
 
 #[cfg(test)]

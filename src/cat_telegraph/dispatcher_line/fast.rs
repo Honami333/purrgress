@@ -3,7 +3,7 @@ use std::fmt::Debug;
 use kanal::Sender;
 use kanal::Receiver;
 
-use wibr::{Make, New};
+use wibr_forge::{Make, New};
 
 use crate::cat_telegraph::dispatcher_error::*;
 use crate::cat_telegraph::dispatcher_core::*;
@@ -18,17 +18,17 @@ macro_rules! fast_line {
 }
 
 #[derive(Debug, New)]
-pub struct KeySenderReply<Reply: PurrReply, K: PurrKey> {
+pub struct KeySenderReply<Reply, K> {
     pub sender: Sender<Reply>,
     pub key: K,
 }
 
 #[derive(Debug, Make)]
-pub struct FastHotLine<Reply: PurrReply, K: PurrKey, const N: usize = FAST_ROUTES_CAPACITY> {
+pub struct FastHotLine<Reply, K, const N: usize = FAST_ROUTES_CAPACITY> {
     #[Some([const { None }; N])] pub routes: [Option<KeySenderReply<Reply, K>>; N],
 }
 
-impl<Reply: PurrReply, K: PurrKey> Default for FastHotLineDef<Reply, K> {
+impl<Reply, K> Default for FastHotLineDef<Reply, K> {
     fn default() -> Self { Self::new() }
 }
 

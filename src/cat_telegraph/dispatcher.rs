@@ -1,4 +1,4 @@
-use wibr::MakeFull;
+use wibr_forge::MakeFull;
 
 use crate::cat_depot::train_track::PurrTrack;
 use crate::cat_telegraph::dispatcher_link::PurrLink;
@@ -15,7 +15,7 @@ use super::dispatcher_core::*;
 })]
 #[Ret((Self, PurrLink<Command, Reply>))]
 #[RetWith((Self, PurrLink::new(main_tx, line_rx)))]
-pub struct PurrDispatcher<Command: PurrCommand, Reply: PurrReply, Line: PurrHotLine<Reply>, Cargo: PurrCargo> {
+pub struct PurrDispatcher<Command, Reply, Line, Cargo> {
     #[Some(PurrDispatcherLink::new(main_rx, link_tx))] pub link: PurrDispatcherLink<Command, Reply>,
     pub cargo: Cargo,
     pub hotline: Line

@@ -1,4 +1,4 @@
-use wibr::New;
+use wibr_forge::New;
 
 use crate::cat_depot::train_error::TrainResult;
 use crate::cat_depot::train_track::PurrTrack;
@@ -7,8 +7,9 @@ use crate::cat_depot::train_core::*;
 
 #[cfg(feature = "cursor")]
 use crate::cat_depot::train_cursor::PurrCursor;
+use crate::cat_depot::train_route::RouteBox;
 
-use super::train_route::RouteBox;
+#[cfg(feature = "alloc")]
 use super::train_siding::PurrSiding;
 
 #[cfg(feature = "cursor")]
@@ -45,10 +46,13 @@ impl<S> PurrTrain<S> where S: PurrTrack {
 
     #[inline] pub fn clear_line(&mut self) { self.line.tr_clear(); }
 
-    #[inline] pub fn attach(&mut self, purr_siding: &mut PurrSiding<S::Step, S::Rule>) -> TrainResult<(), S::Step> { self.line.tr_extend(purr_siding.line.drain(..)) }
+    #[cfg(feature = "alloc")]
+    #[inline]
+    pub fn attach(&mut self, purr_siding: &mut PurrSiding<S::Step, S::Rule>) -> TrainResult<(), S::Step> { self.line.tr_extend(purr_siding.line.drain(..)) }
 
     #[inline] pub fn attach_slice(&mut self, slice: &[RouteBox<S::Step, S::Rule>]) -> TrainResult<(), S::Step> { self.line.tr_extend(slice.iter().copied()) }
 
+    #[cfg(feature = "alloc")]
     #[inline]
     pub fn replace(&mut self, purr_siding: &mut PurrSiding<S::Step, S::Rule>) -> TrainResult<(), S::Step> {
         self.clear_line();
@@ -61,6 +65,7 @@ impl<S> PurrTrain<S> where S: PurrTrack {
         self.attach_slice(slice)
     }
 
+    #[cfg(feature = "alloc")]
     #[inline]
     pub fn reroute_at(&mut self, purr_siding: &mut PurrSiding<S::Step, S::Rule>, insert_position: InsertPosition) -> TrainResult<(), S::Step> {
         let cursor = self.line.tr_get_cursor();
@@ -102,7 +107,7 @@ impl<S> PurrTrain<S> where S: PurrTrack {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "cursor", feature = "std"))]
 mod purr_train_test {
     use crate::cat_depot::train_conditions::PurrFlag;
     use crate::cat_malloc::train_design::PurrDesign;

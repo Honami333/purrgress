@@ -1,13 +1,13 @@
 use kanal::Sender;
 use kanal::Receiver;
 
-use wibr::New;
+use wibr_forge::New;
 
 use super::dispatcher_error::*;
 use super::dispatcher_core::*;
 
 #[derive(Debug, New)]
-pub struct PurrStation<Command: PurrCommand, Reply: PurrReply, K: PurrKey> {
+pub struct PurrStation<Command, Reply, K> {
     pub main_channel: Sender<Command>,
     pub line_channel: Receiver<Reply>,
     pub key: K
@@ -41,7 +41,7 @@ where
 }
 
 #[derive(Debug, New)]
-pub struct PurrLink<Command: PurrCommand, Reply: PurrReply> {
+pub struct PurrLink<Command, Reply> {
     pub main_channel: Sender<Command>,
     pub link_channel: Receiver<Reply>
 }
@@ -73,7 +73,7 @@ where
 }
 
 #[derive(Debug, New)]
-pub struct PurrDispatcherLink<Command: PurrCommand, Reply: PurrReply> {
+pub struct PurrDispatcherLink<Command, Reply> {
     pub main_channel: Receiver<Command>,
     pub link_channel: Sender<Reply>,
 }

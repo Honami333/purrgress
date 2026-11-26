@@ -1,9 +1,9 @@
-use std::ops::{Add, AddAssign};
-use std::ops::{Sub, SubAssign};
-use std::ops::{Mul, MulAssign};
-use std::ops::{Div, DivAssign};
+use core::ops::{Add, AddAssign};
+use core::ops::{Sub, SubAssign};
+use core::ops::{Mul, MulAssign};
+use core::ops::{Div, DivAssign};
 
-use wibr::{New, Make, MakeFull};
+use wibr_forge::{New, Make, MakeFull};
 
 use super::train_conditions::PurrCondition;
 
@@ -33,6 +33,7 @@ impl PurrProximity {
     #[inline] pub fn update_direction(&mut self) { self.direction.update(self.current, self.target); }
 
     // Distance from the current position to the target position
+    #[cfg(feature = "std")]
     #[inline] pub fn get_distance(&self) -> f32 { self.current.distance(self.target) }
 
     #[inline] pub fn get_distance_not_sqrt(&self) -> f32 { self.current.distance_squared(self.target) }
@@ -143,12 +144,21 @@ impl DivAssign<f32> for PurrVec {
 impl PurrVec {
     #[inline] pub fn length_squared(&self) -> f32 { self.x * self.x + self.y * self.y }
 
-    #[inline] pub fn length(&self) -> f32 { self.length_squared().sqrt() }
+    #[cfg(feature = "std")]
+    #[inline]
+    pub fn length(&self) -> f32 { self.length_squared().sqrt() }
 
-    #[inline] pub fn distance_squared(&self, other: Self) -> f32 { (self.x - other.x).powi(2) + (self.y - other.y).powi(2) }
+    #[inline] pub fn distance_squared(&self, other: Self) -> f32 {
+        let dx = self.x - other.x;
+        let dy = self.y - other.y;
+        dx * dx + dy * dy
+    }
 
-    #[inline] pub fn distance(&self, other: Self) -> f32 { self.distance_squared(other).sqrt() }
+    #[cfg(feature = "std")]
+    #[inline]
+    pub fn distance(&self, other: Self) -> f32 { self.distance_squared(other).sqrt() }
 
+    #[cfg(feature = "std")]
     #[inline]
     pub fn normalize(&mut self) {
         let len = self.length();

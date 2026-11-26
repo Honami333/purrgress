@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use wibr::Make;
+use wibr_forge::Make;
 
 use crate::cat_depot::train_rule::PurrRule;
 use crate::cat_depot::train_core::*;
@@ -13,7 +13,7 @@ use crate::cat_depot::train_error::*;
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq, Make, Default)]
-pub struct PurrDesign<T: PurrStep, U: PurrRule> {
+pub struct PurrDesign<T: PurrStep, U> {
     /// blueprints is a storage for all drafts for specific carriages in a human-friendly format
     /// Direct interaction with the field removes verification for carriage overwrites and invalid coupling states of DesignBox
     /// Pub for raw interaction with blueprints and writing custom logic for PurrDesign
@@ -88,7 +88,7 @@ where
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Make)]
-pub struct DesignBox<T: PurrStep, U: PurrRule> {
+pub struct DesignBox<T, U> {
     /// rule is a specific execution rule for a carriage within the line structure of PurrTrain
     /// Pub for convenient work with the raw rule and writing custom logic for DesignBox
     pub rule: U,

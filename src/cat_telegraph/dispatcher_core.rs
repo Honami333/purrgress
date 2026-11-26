@@ -8,7 +8,7 @@ use core::net::{SocketAddrV4, SocketAddrV6, SocketAddr};
 use kanal::Sender;
 use kanal::Receiver;
 
-use wibr::Make;
+use wibr_forge::Make;
 
 use crate::cat_depot::train_core::PurrStep;
 use crate::cat_depot::train_error::{TrainError, TrainResult};
@@ -16,7 +16,7 @@ use crate::cat_depot::train_route::RouteScheduler;
 use crate::cat_depot::train_rule::PurrRule;
 use crate::cat_depot::train_track::PurrTrack;
 use crate::cat_malloc::train::PurrTrain;
-use crate::cat_malloc::train_route::RouteBox;
+use crate::cat_depot::train_route::RouteBox;
 use crate::cat_malloc::train_siding::PurrSiding;
 
 use super::dispatcher_error::*;
@@ -41,7 +41,7 @@ pub trait PurrCommand {}
 
 pub trait PurrReply {}
 
-pub trait PurrHotLine<Reply: PurrReply> {
+pub trait PurrHotLine<Reply> {
     type Key: PurrKey;
 
     fn add_route(&mut self, key: Self::Key, channel_cap: usize) -> DispatcherResult<Receiver<Reply>>;
@@ -63,13 +63,16 @@ pub trait PurrOperator<Cargo: PurrCargo> {
     type Command: PurrCommand;
     type Reply: PurrReply;
 
-    fn command<Line>(
-        &mut self,dispatcher: &mut PurrDispatcher<Self::Command, Self::Reply, Line, Cargo>, command: Self::Command
-    ) -> DispatcherResult<Self::Output> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>, Cargo: PurrCargo<Track: PurrTrack<Step = Self::Step, Rule = Self::Rule>>;
+    fn command<Line>(&mut self,dispatcher: &mut PurrDispatcher<Self::Command, Self::Reply, Line, Cargo>, command: Self::Command) -> DispatcherResult<Self::Output>
+        where
+            Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>,
+            Cargo: PurrCargo<Track: PurrTrack<Step = Self::Step, Rule = Self::Rule>>;
 
-    fn reply<Line>(&mut self, hotline: &Line, input: Self::Output) -> DispatcherResult<bool> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>;
+    fn reply<Line>(&mut self, hotline: &Line, input: Self::Output) -> DispatcherResult<bool>
+        where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>;
 
-    fn reply_async<Line>(&mut self, hotline: &Line, input: Self::Output) -> impl Future<Output = DispatcherResult<()>> where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>;
+    fn reply_async<Line>(&mut self, hotline: &Line, input: Self::Output) -> impl Future<Output = DispatcherResult<()>>
+        where Line: PurrHotLine<Self::Reply, Key = <Self::Output as PurrOperatorOutput>::Key>;
 }
 
 pub trait PurrCargo {

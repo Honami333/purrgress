@@ -1,6 +1,6 @@
 use kanal::Sender;
 
-use wibr::New;
+use wibr_forge::New;
 
 use crate::PurrCommand;
 use crate::PurrReply;
@@ -8,7 +8,7 @@ use crate::cat_depot::train_core::InsertPosition;
 use crate::cat_depot::train_core::PurrStep;
 use crate::cat_depot::train_core::PurrTrainEvent;
 use crate::cat_depot::train_rule::PurrRule;
-use crate::cat_malloc::train_route::RouteBox;
+use crate::cat_depot::train_route::RouteBox;
 use crate::cat_telegraph::dispatcher_link::PurrStation;
 use crate::cat_telegraph::dispatcher_error::*;
 use crate::cat_telegraph::dispatcher_core::*;
@@ -31,7 +31,7 @@ impl PurrCallMask {
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PurrCommand, New)]
-pub struct PurrCall<Key: PurrKey, T: PurrStep> {
+pub struct PurrCall<Key, T> {
     pub key: Key,
     pub kind: PurrCallKind<T>
 }
@@ -39,7 +39,7 @@ pub struct PurrCall<Key: PurrKey, T: PurrStep> {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(u16)]
-pub enum PurrCallKind<T: PurrStep> {
+pub enum PurrCallKind<T> {
     CreatePurrStation { channel_cap: usize },
     RemovePurrStation,
     Attach { carriage: T },
@@ -60,7 +60,7 @@ impl<T: PurrStep> PurrCallKind<T> {
 }
 
 #[derive(Debug, PurrReply, New)]
-pub struct PurrAnswer<Command: PurrCommand, Key: PurrKey, T: PurrStep, U: PurrRule> {
+pub struct PurrAnswer<Command, Key, T, U> {
     pub result: DispatcherResult<PurrAnswerKind<Command, Key, T, U>>
 }
 
@@ -76,7 +76,7 @@ where
 }
 
 #[derive(Debug)]
-pub enum PurrAnswerKind<Command: PurrCommand, Key: PurrKey, T: PurrStep, U: PurrRule> {
+pub enum PurrAnswerKind<Command, Key, T, U> {
     CreatePurrStation { station: PurrStation<Command, PurrAnswer<Command, Key, T, U>, Key> },
     RemovePurrStation { tx: Sender<PurrAnswer<Command, Key, T, U>> },
     Attach,

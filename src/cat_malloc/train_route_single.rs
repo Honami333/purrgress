@@ -1,15 +1,22 @@
+#[cfg(feature = "std")]
 use std::collections::HashMap;
+#[cfg(feature = "std")]
 use std::collections::hash_map::Entry;
 
-use wibr::{New, Make};
+#[cfg(feature = "alloc")]
+use alloc::vec::Vec;
+
+use wibr_forge::{New, Make};
 
 use crate::cat_depot::train_core::*;
 use crate::cat_depot::train_route::RouteScheduler;
 use crate::cat_depot::train_rule::PurrRule;
 use crate::cat_depot::train_error::*;
 
-use super::train_route::RouteBox;
+use crate::cat_depot::train_route::RouteBox;
+#[cfg(feature = "alloc")]
 use super::train_siding::PurrSiding;
+#[cfg(feature = "std")]
 use super::train_design::PurrDesign;
 
 #[macro_export]
@@ -38,10 +45,11 @@ pub trait SingleSchedule {
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, New)]
-pub struct PurrRouteSingle<Single: SingleSchedule> {
+pub struct PurrRouteSingle<Single> {
     pub schedule: Single
 }
 
+#[cfg(feature = "std")]
 impl<T, U> PurrRouteSingle<SingleMap<T, U>> 
 where
     T: PurrStep,
@@ -50,6 +58,7 @@ where
     #[inline] pub fn with_map() -> Self { Self::new(SingleMap::new()) }
 }
 
+#[cfg(feature = "alloc")]
 impl<T, U> PurrRouteSingle<SingleVec<T, U>> 
 where
     T: PurrStep,
@@ -59,6 +68,7 @@ where
 }
 
 impl<Single> PurrRouteSingle<Single> where Single: SingleSchedule {
+    #[cfg(feature = "std")]
     #[inline(never)]
     pub fn construct_schedule(
         &mut self,
@@ -90,6 +100,7 @@ impl<Single> RouteScheduler for PurrRouteSingle<Single> where Single: SingleSche
     }
 
     #[inline]
+    #[cfg(feature = "alloc")]
     fn load(&self, purr_siding: &mut PurrSiding<Self::Step, Self::Rule>, carriage: Self::Step) -> TrainResult<(), Self::Step> {
         if let Some(branch ) = self.schedule.get(carriage) {
             purr_siding.line.push(branch);
@@ -99,13 +110,15 @@ impl<Single> RouteScheduler for PurrRouteSingle<Single> where Single: SingleSche
     }
 }
 
+#[cfg(feature = "std")]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq, Make)]
-pub struct SingleMap<T: PurrStep, U: PurrRule> {
+pub struct SingleMap<T: PurrStep, U> {
     #[Some(HashMap::with_capacity(DEFAULT_CAPACITY))] pub storage: HashMap<T, RouteBox<T, U>>
 }
 
+#[cfg(feature = "std")]
 impl<T, U> SingleSchedule for SingleMap<T, U>
 where
     T: PurrStep,
@@ -140,13 +153,15 @@ where
     #[inline] fn clear(&mut self) { self.storage.clear(); }
 }
 
+#[cfg(feature = "alloc")]
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Make)]
-pub struct SingleVec<T: PurrStep, U: PurrRule> {
+pub struct SingleVec<T, U> {
     #[Some(Vec::with_capacity(DEFAULT_CAPACITY))] pub storage: Vec<RouteBox<T, U>>
 }
 
+#[cfg(feature = "alloc")]
 impl<T, U> SingleSchedule for SingleVec<T, U>
 where
     T: PurrStep,
@@ -183,7 +198,7 @@ where
 
 #[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, New)]
-pub struct SingleArray<T: PurrStep, U: PurrRule, const N: usize> {
+pub struct SingleArray<T, U, const N: usize> {
     pub storage: [Option<RouteBox<T, U>>; N]
 }
 
@@ -224,7 +239,7 @@ where
     #[inline] fn clear(&mut self) { self.storage = single_array_storage!(N) }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod purr_route_single_test {
     use purrgress_macros::PurrStep;
 
@@ -427,7 +442,7 @@ mod purr_route_single_test {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod single_map_test {
     use purrgress_macros::PurrStep;
 
@@ -520,7 +535,7 @@ mod single_map_test {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod single_vector_test {
     use purrgress_macros::PurrStep;
 

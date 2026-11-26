@@ -5,13 +5,13 @@ use std::fmt::Debug;
 use kanal::Sender;
 use kanal::Receiver;
 
-use wibr::Make;
+use wibr_forge::Make;
 
 use crate::cat_telegraph::dispatcher_error::*;
 use crate::cat_telegraph::dispatcher_core::*;
 
-#[derive(Debug, Make)]
-pub struct DynamicHotLine<Reply: PurrReply, K: PurrKey> {
+#[derive(Debug, Make, Default)]
+pub struct DynamicHotLine<Reply, K> {
     #[Some(HashMap::new())] pub routes: HashMap<K, Sender<Reply>>,
 }
 

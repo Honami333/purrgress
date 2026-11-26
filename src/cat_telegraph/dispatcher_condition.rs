@@ -1,7 +1,6 @@
-use purrgress_macros::PurrRule;
+use wibr_forge::MakeFull;
 
-use wibr::MakeFull;
-
+use crate::PurrRule;
 use crate::cat_depot::train_conditions::{self, PurrCondition};
 
 use super::dispatcher_core::PurrKey;
@@ -29,7 +28,7 @@ impl<Y: PurrKey> TrackRule<Y> {
 #[derive(Debug, Clone, Copy, PartialEq, MakeFull)]
 #[Extern(main_timer: f32)]
 #[Extern(waiting_timer: f32)]
-pub struct RunTimer<Y: PurrKey> {
+pub struct RunTimer<Y> {
     #[Functional({ train_conditions::PurrTimer::new(main_timer) })] pub main_timer: train_conditions::PurrTimer,
     #[Functional({ train_conditions::PurrTimer::new(waiting_timer) })] pub waiting_timer: train_conditions::PurrTimer,
     #[Some(train_conditions::PurrFlag::new())] pub fast_flag: train_conditions::PurrFlag,
